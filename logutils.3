@@ -1,0 +1,129 @@
+.Dd May 19, 2026
+.Dt LOGUTILS 3
+.Os
+.Sh NAME
+.Nm logutils
+.Nd type-safe and automatic logging macros
+.Sh SYNOPSIS
+.In logutils.h
+.Fd #define log(a)
+.Fd #define logat(a)
+.Fd #define logstruct(p)
+.Fd #define logstructat(p)
+.Fd #define logtime()
+.Fd #define logtimeat()
+.Fd #define logerrno()
+.Fd #define logerrnoat()
+.Fd #define logenv(a)
+.Fd #define logenvat(a)
+.Fd #define logwd()
+.Fd #define logwdat()
+.Sh DESCRIPTION
+The
+.Nm
+header provides a suite of macros designed to simplify logging by automatically extracting variable names, evaluating their types, and printing their values to standard output. 
+.Pp
+Functions and macros suffixed with
+.Cm at
+will automatically prepend the source file name and line number 
+.Pq via Li __FILE__ No and Li __LINE__
+to the output.
+.Pp
+The available macros are:
+.Bl -tag -width indent
+.It Fn log a
+Evaluates the expression
+.Fa a ,
+determines its type using C11
+.Ic _Generic ,
+and prints its name and value. Supports standard integer types, floats, doubles, strings, and pointers.
+.It Fn logat a
+Functions exactly as
+.Fn log
+but includes the file and line number prefix.
+.It Fn logstruct p
+Uses Clang's
+.Fn __builtin_dump_struct
+to print the name of the pointer
+.Fa p
+and dump the entire formatted contents of the struct it points to.
+.It Fn logstructat p
+Functions exactly as
+.Fn logstruct
+but includes the file and line number prefix.
+.It Fn logtime
+Prints the current system time using
+.Fn ctime .
+.It Fn logtimeat
+Functions exactly as
+.Fn logtime
+but includes the file and line number prefix.
+.It Fn logerrno
+Prints the current state of
+.Va errno
+as both an integer and its corresponding human-readable string using
+.Fn strerror .
+.It Fn logerrnoat
+Functions exactly as
+.Fn logerrno
+but includes the file and line number prefix.
+.It Fn logenv a
+Looks up the environment variable
+.Fa a
+via
+.Fn getenv
+and prints its name and resulting value.
+.It Fn logenvat a
+Functions exactly as
+.Fn logenv
+but includes the file and line number prefix.
+.It Fn logwd
+Prints the current working directory retrieved via
+.Fn getcwd .
+.It Fn logwdat
+Functions exactly as
+.Fn logwd
+but includes the file and line number prefix.
+.El
+.Sh COMPATIBILITY
+The
+.Fn log
+and
+.Fn logat
+macros rely on C11
+.Ic _Generic
+for type dispatching. The
+.Fn logstruct
+and
+.Fn logstructat
+macros depend on Clang compiler extensions for automatic struct reflection.
+.Sh EXAMPLES
+.Bd -literal -offset indent
+#include "logutils.h"
+
+typedef struct {
+	int x;
+	int y;
+} point_t;
+
+int main(void)
+{
+	// 1. Initialize test variables
+	int score = 100;
+	point_t pt = { 10, 20 };
+
+	// 2. Log variables and types
+	log(score);
+	logat(score);
+
+	// 3. Dump structure contents
+	logstruct(&pt);
+
+	// 4. Log system state
+	logwd();
+	logenv("USER");
+	logtime();
+
+	return 0;
+}
+.Ed
